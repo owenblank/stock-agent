@@ -1,0 +1,184 @@
+# 尾盘3%-5%量化选股智能体系统配置文件
+
+# 策略参数配置
+strategy:
+  # 涨幅区间配置
+  price_change:
+    bull_market: [2.0, 6.0]  # 牛市涨幅区间
+    bear_market: [2.0, 4.0]  # 熊市涨幅区间
+    neutral_market: [3.0, 5.0]  # 震荡市涨幅区间（默认）
+
+  # 量比配置
+  volume_ratio:
+    min: 1.5  # 最小量比
+    max: 3.0  # 最大量比
+    exclude_threshold: 5.0  # 超过此量比直接剔除
+
+  # 换手率配置（按市值分层）
+  turnover_rate:
+    market_cap_50_100: [5.0, 12.0]  # 50-100亿市值
+    market_cap_100_200: [3.0, 8.0]  # 100-200亿市值
+
+  # 流通市值配置
+  circulating_cap:
+    min: 50  # 最小市值（亿）
+    max: 200  # 最大市值（亿）
+    bull_max: 300  # 牛市最大市值
+    bear_min: 80  # 熊市最小市值
+
+  # K线均线配置
+  ma_periods: [5, 10, 20, 60]  # 均线周期
+
+  # 持仓规则
+  position:
+    max_single: 0.1  # 单只股票最大仓位（10%）
+    max_total: 3  # 最大持仓数量
+    max_daily_loss: 0.02  # 单日最大亏损（2%）
+    max_hold_days: 2  # 最长持有天数
+
+# 市场环境参数
+market_environment:
+  # 市场类型自动识别阈值
+  market_type_threshold:
+    bull: 0.03  # 大盘涨幅>3%为牛市
+    bear: -0.02  # 大盘涨幅<-2%为熊市
+
+  # 板块热度配置
+  sector_heat:
+    top_sector_count: 5  # 选择涨幅前5的板块
+    min_sector_gain: 0.5  # 板块最小涨幅（%）
+
+# 行情数据API配置
+market_data:
+  base_url: "https://api.example.com"
+  api_key: "${MARKET_API_KEY}"  # 从环境变量读取
+  timeout: 10  # 请求超时时间（秒）
+  retry_times: 3  # 失败重试次数
+  retry_interval: 1  # 重试间隔（秒）
+
+# 全量A股数据获取配置
+all_a_stock_fetcher:
+  enabled: true  # 是否启用全量A股获取
+  max_workers: 20  # 最大并发线程数（建议10-30）
+  batch_size: 100  # 批量处理大小
+  request_timeout: 10  # 单个请求超时时间
+  total_timeout: 600  # 总超时时间（10分钟）
+
+  # 数据源配置
+  data_sources:
+    - TENCENT  # 腾讯财经（主要）
+    - SINA     # 新浪财经（备用）
+    - 163      # 网易财经（备用）
+
+  # 股票列表配置
+  stock_list:
+    use_builtin: true  # 使用内置列表（包含主要股票）
+    load_from_file: false  # 从文件加载完整列表
+    file_path: "data/a_stock_list.json"  # 完整列表文件路径
+
+  # 性能优化
+  performance:
+    enable_caching: true  # 启用缓存
+    cache_ttl: 60  # 缓存有效期（秒）
+    enable_quick_filter: true  # 启用快速筛选
+    early_terminate: true  # 找到足够股票后提前终止
+
+  # 筛选配置
+  screening:
+    target_count: 20  # 目标筛选数量
+    max_candidates: 100  # 最大候选数量
+    use_volume_ratio: true  # 使用量比筛选
+    use_turnover_rate: true  # 使用换手率筛选
+
+# 微信公众号配置
+wechat:
+  appid: "${WECHAT_APPID}"
+  appsecret: "${WECHAT_APPSECRET}"
+  template_id: "${WECHAT_TEMPLATE_ID}"
+  token_expire_time: 7200  # access_token有效期（秒）
+
+  # 推送配置
+  push:
+    deadline: "14:45:00"  # 推送截止时间
+    retry_times: 2  # 推送失败重试次数
+    final_retry_time: "14:44:30"  # 最后重试时间
+    max_stocks_per_message: 10  # 单次消息最大股票数
+
+# 系统配置
+system:
+  # 定时任务时间配置
+  schedule:
+    pre_start: "14:29:00"  # 预启动时间
+    data_collect: "14:30:00"  # 数据采集时间
+    push_deadline: "14:45:00"  # 推送截止时间
+    report_time: "15:10:00"  # 复盘时间
+
+  # 数据保留配置
+  data_retention:
+    sqlite_days: 90  # SQLite数据保留天数
+    parquet_days: 30  # Parquet数据保留天数
+    log_days: 7  # 日志保留天数
+
+  # 日志配置
+  logging:
+    level: "INFO"  # 日志级别
+    file_size: 10485760  # 单个日志文件最大10MB
+    backup_count: 5  # 保留5个备份
+
+  # 交易日配置
+  trading:
+    weekdays: [1, 2, 3, 4, 5]  # 交易日（周一到周五）
+    holidays_file: "data/holidays.json"  # 节假日文件
+
+# 黑名单规则配置
+blacklist:
+  # ST股票规则
+  st_rules:
+    - "ST"
+    - "*ST"
+    - "S*ST"
+    - "SST"
+
+  # 新股规则（上市天数）
+  new_stock_days: 30
+
+  # 涨跌停规则
+  limit_rules:
+    max_gain: 9.9  # 涨幅>9.9%视为涨停
+    max_loss: -9.9  # 跌幅<-9.9%视为跌停
+
+  # 业绩期规则（季度财报）
+  earnings_season:
+    - {start: "01-01", end: "01-31", desc: "一季报"}
+    - {start: "04-01", end: "04-30", desc: "年报+一季报"}
+    - {start: "07-01", end: "08-15", desc: "中报"}
+    - {start: "10-01", end: "10-31", desc: "三季报"}
+
+  # 关键词黑名单（公告关键词）
+  announcement_keywords:
+    - "减持"
+    - "质押"
+    - "诉讼"
+    - "立案"
+    - "调查"
+    - "处罚"
+    - "退市"
+
+# 风控配置
+risk_control:
+  # 止盈规则
+  take_profit:
+    first_level: 0.03  # 第一止盈线（3%）
+    second_level: 0.05  # 第二止盈线（5%）
+    third_level: 0.08  # 第三止盈线（8%）
+
+  # 止损规则
+  stop_loss:
+    normal: -0.03  # 正常止损（-3%）
+    aggressive: -0.02  # 激进止损（-2%）
+
+  # 仓位管理
+  position_management:
+    min_position: 0.05  # 最小建仓仓位（5%）
+    max_position: 0.10  # 最大建仓仓位（10%）
+    position_step: 0.01  # 仓位调整步长（1%）
